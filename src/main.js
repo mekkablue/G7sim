@@ -450,12 +450,9 @@
   var touchSwap = document.getElementById('touchSwap');
   var touchPlayerNo = document.getElementById('touchPlayerNo');
   var touchNumpad = document.getElementById('touchNumpad');
-  var touchHoldMenu = document.getElementById('touchHoldMenu');
-  var touchMenuPause = document.getElementById('touchMenuPause');
-  var touchMenuReset = document.getElementById('touchMenuReset');
-  var touchMenuSound = document.getElementById('touchMenuSound');
-  var touchMenuExit = document.getElementById('touchMenuExit');
   var touchKeyboardBtn = document.getElementById('touchKeyboardBtn');
+  var touchNumpadReset = document.getElementById('touchNumpadReset');
+  var touchNumpadExit = document.getElementById('touchNumpadExit');
   var touchKeyboardInput = document.getElementById('touchKeyboardInput');
 
   function isTouchPortrait() {
@@ -471,7 +468,6 @@
     el.screenFrame.classList.toggle('touch-mode', on);
     if (!on) {
       hideNumpad();
-      hideHoldMenu();
       releaseStick();
       emu.joy[touch.player].fire = 0;
       touchKeyboardInput.blur();
@@ -578,56 +574,15 @@
     updateTouchSwapVisual();
   }
   updateTouchSwapVisual();
-  function updateTouchMenuLabels() {
-    touchMenuPause.textContent = running ? '⏸ Pause' : '▶ Resume';
-    touchMenuSound.textContent = settings.soundEnabled ? '🔈 Sound on' : '🔇 Sound off';
-  }
-  function showHoldMenu() {
-    updateTouchMenuLabels();
-    touchHoldMenu.classList.add('show');
-    armHoldMenuIdle();
-  }
-  function hideHoldMenu() {
-    touchHoldMenu.classList.remove('show');
-    if (holdMenuIdle) { clearTimeout(holdMenuIdle); holdMenuIdle = null; }
-  }
-  var holdMenuIdle = null;
-  function armHoldMenuIdle() {
-    if (holdMenuIdle) clearTimeout(holdMenuIdle);
-    holdMenuIdle = setTimeout(hideHoldMenu, 5000);
-  }
-  var swapPressTimer = null, swapHeld = false;
-  touchSwap.addEventListener('pointerdown', function (e) {
+  // A plain tap switches joystick. Only pointerup drives the swap: releasing
+  // a touch also fires pointerout/pointerleave for the same pointer, so
+  // listening for those as well made every tap swap twice and land back on
+  // the joystick it started from.
+  touchSwap.addEventListener('pointerdown', function (e) { e.preventDefault(); });
+  touchSwap.addEventListener('pointerup', function (e) {
     e.preventDefault();
-    swapHeld = false;
-    swapPressTimer = setTimeout(function () { swapHeld = true; showHoldMenu(); }, 600);
-  });
-  ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (ev) {
-    touchSwap.addEventListener(ev, function (e) {
-      e.preventDefault();
-      if (swapPressTimer) { clearTimeout(swapPressTimer); swapPressTimer = null; }
-      if (!swapHeld) setTouchPlayer(touch.player === 0 ? 1 : 0);
-    });
-  });
-  touchMenuPause.addEventListener('pointerdown', function (e) {
-    e.preventDefault();
-    hideHoldMenu();
-    togglePause();
-  });
-  touchMenuReset.addEventListener('pointerdown', function (e) {
-    e.preventDefault();
-    hideHoldMenu();
-    doReset();
-  });
-  touchMenuSound.addEventListener('pointerdown', function (e) {
-    e.preventDefault();
-    toggleSound();
-    hideHoldMenu();
-  });
-  touchMenuExit.addEventListener('pointerdown', function (e) {
-    e.preventDefault();
-    hideHoldMenu();
-    toggleFullscreen();
+    setTouchPlayer(touch.player === 0 ? 1 : 0);
+    hapticTap(10);
   });
 
   // --- tapping / long-pressing the screen ---
@@ -685,7 +640,9 @@
       }
     });
   });
-  touchNumpad.querySelectorAll('button:not(.np-keyboard)').forEach(function (btn) {
+  // Only the key buttons and the close button get the press/release handling;
+  // KEYBOARD / RESET / EXIT are plain actions wired separately below.
+  touchNumpad.querySelectorAll('button[data-code], button[data-close]').forEach(function (btn) {
     btn.addEventListener('pointerdown', function (e) {
       e.preventDefault();
       if (btn.dataset.close) { hideNumpad(); return; }
@@ -701,6 +658,19 @@
         }
       });
     });
+  });
+
+  // --- RESET / EXIT, sharing one row below KEYBOARD. These replace the
+  // former tap-and-hold popup menu on the JOY button. ---
+  touchNumpadReset.addEventListener('click', function (e) {
+    e.preventDefault();
+    hideNumpad();
+    doReset();
+  });
+  touchNumpadExit.addEventListener('click', function (e) {
+    e.preventDefault();
+    hideNumpad();
+    toggleFullscreen();
   });
 
   // --- KEYBOARD button: bridges the OS on-screen keyboard to the emulated

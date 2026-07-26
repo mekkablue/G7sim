@@ -181,36 +181,16 @@ html.g7-lock-zoom, html.g7-lock-zoom body {
 #touchFire:active { background: #a02a3a; }
 
 /* swap button, bottom-left corner. Colour + label always reflect the
-   currently active joystick; the hamburger glyph hints that holding it
-   opens a menu instead of swapping. */
+   currently active joystick; a plain tap switches between them. */
 #touchSwap {
   position: absolute; left: 16px; bottom: 14px; padding: 8px 14px;
   border-radius: 20px; font-size: 13px; touch-action: none;
-  display: flex; align-items: center; gap: 7px;
+  display: flex; align-items: center;
   transition: background-color .15s, border-color .15s, color .15s;
 }
 #touchSwap.p1 { background: var(--accent); border-color: var(--accent); color: #1a1a1a; }
 #touchSwap.p2 { background: var(--accent2); border-color: var(--accent2); color: #06222c; }
-.ts-hamburger { font-size: 15px; line-height: 1; }
 .ts-label { font-weight: 700; letter-spacing: .3px; }
-
-/* holding the swap button pops this menu up instead of swapping */
-.touch-hold-menu { display: none; }
-.touch-hold-menu.show { display: flex; }
-.touch-hold-menu {
-  /* anchored clear above the fire button's top edge (bottom:124px + 90px
-     tall = 214px) with a safety margin, so the menu can never overlap it -
-     the fire button stays live and tappable the whole time the menu shows */
-  position: absolute; left: 16px; bottom: 224px; z-index: 6;
-  flex-direction: column; gap: 8px; align-items: flex-start;
-}
-.touch-hold-menu button {
-  padding: 10px 16px; border-radius: 10px; font-size: 13px;
-  background: var(--panel2); border: 1px solid var(--edge); color: var(--text);
-  touch-action: none; white-space: nowrap;
-  box-shadow: 0 4px 14px rgba(0,0,0,.5);
-}
-.touch-hold-menu #touchMenuExit { border-color: var(--accent); color: var(--accent); }
 
 /* long-press number pad overlay */
 .touch-numpad.show { display: grid; }
@@ -225,6 +205,13 @@ html.g7-lock-zoom, html.g7-lock-zoom body {
 .touch-numpad .np-keyboard {
   grid-column: span 3; font-size: 13px; font-weight: 600; letter-spacing: .5px;
   color: var(--accent2); border-color: var(--accent2);
+}
+/* RESET + EXIT share one full-width row below KEYBOARD; a flex row inside a
+   spanning grid cell splits the 3 columns evenly between the two buttons. */
+.touch-numpad .np-row { grid-column: span 3; display: flex; gap: 8px; }
+.touch-numpad .np-row button {
+  flex: 1; font-size: 13px; font-weight: 600; letter-spacing: .5px;
+  color: var(--accent); border-color: var(--accent);
 }
 
 /* Input used only to summon the OS on-screen keyboard for typing hi-score

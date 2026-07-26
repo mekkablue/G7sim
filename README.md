@@ -59,16 +59,15 @@ the controls, and the shortcuts.
 On a touch device, **tap the screen** to enter fullscreen. In fullscreen and portrait
 orientation, touch controls appear: the screen is pinned to the top, a draggable
 **8-way joystick** sits under the right thumb, a **FIRE** button under the left thumb
-(top-aligned with the stick), and the **☰ JOY 1/2** button in the bottom-left corner —
-coloured to match whichever joystick is active — switches which one you control.
+(top-aligned with the stick), and the **JOY 1/2** button in the bottom-left corner —
+coloured to match whichever joystick is active. Tap it to switch which one you control.
 
 **Tap the screen** to pause (tap again on the dimmed screen to resume). **Press and
 hold the screen** instead to bring up a temporary number pad — e.g. for the BIOS
-"SELECT GAME" prompt — it closes the instant you tap a digit; its **⌨ KEYBOARD** button
-opens your device's own keyboard so you can type a full hi-score name. **Press and hold
-☰** for a menu with **Pause**, **Reset** (in most games, back to the SELECT GAME
-screen), **Sound on/off**, and **Exit Fullscreen** — a quick tap still just swaps
-joysticks, so none of those can be triggered by accident mid-game.
+"SELECT GAME" prompt — it closes the instant you tap a digit. Below the digits the pad
+carries **⌨ KEYBOARD**, which opens your device's own keyboard so you can type a full
+hi-score name, and a row with **⟲ RESET** (in most games, back to the SELECT GAME
+screen) and **⤢ EXIT** to leave fullscreen.
 
 The on-screen joystick snaps between its 8 discrete positions rather than sliding
 smoothly, matching the console's digital (not analog) stick, and gives a light haptic
