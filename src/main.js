@@ -179,6 +179,20 @@
     setStatus('Loaded ' + added + ' games from "' + name + '". ' +
       (emu.app.biosLoaded ? 'Pick one from the list.' : 'Now drop the console BIOS (1 KB) too.'));
     if (persist) { window.G7Store.set('library', bytes.slice().buffer); window.G7Store.set('libraryName', name); }
+    tryUrlAutoload();
+  }
+
+  // The BIOS and the library arrive independently (and in either order) when
+  // auto-loaded. If the cart got there first, startGame() parked it waiting
+  // for a BIOS - so once a BIOS lands, kick it off. A dropped BIOS has its own
+  // start logic in handleBuffer(), so this is only for the auto-load paths.
+  function startIfReady() {
+    if (emu.app.biosLoaded && emu.app.cartLoaded && !running) {
+      emu.reset(); running = true; audio.ensure();
+      el.pause.textContent = 'Pause';
+      setStatus('Running: ' + currentGame);
+      syncPauseOverlay();
+    }
   }
 
   function baseName(p) {
@@ -224,6 +238,69 @@
       startGame(g.name, bytes);
     }).catch(function (err) { setStatus('Extract error: ' + err.message); });
   }
+
+  // ---------- deep link: "#22" / "?22" auto-starts the first match ----------
+  // Takes a bare fragment or query ("#22", "?weltraum", "?Pick+Axe") as well as
+  // an explicit key ("?game=22"). The fragment is preferred: it needs no server
+  // support and never reaches the server, so it works on any static host.
+  function urlGameQuery() {
+    var raw = (location.hash || '').replace(/^#/, '');
+    if (!raw) raw = (location.search || '').replace(/^\?/, '');
+    if (!raw) return '';
+    if (raw.indexOf('=') !== -1) { // ?game=22 style; ignore unrelated params
+      var picked = '';
+      raw.split('&').forEach(function (pair) {
+        var i = pair.indexOf('=');
+        if (i < 0) return;
+        var k = pair.slice(0, i).toLowerCase();
+        if (!picked && (k === 'game' || k === 'rom' || k === 'load')) picked = pair.slice(i + 1);
+      });
+      raw = picked;
+    }
+    try { raw = decodeURIComponent(raw.replace(/\+/g, ' ')); } catch (e) {}
+    return raw.trim();
+  }
+
+  // Case-insensitive, best match first: an exact name beats a prefix, which
+  // beats any substring - so "#22" picks "22 Das Weltraum-Monster ..." rather
+  // than some other title that merely contains "22".
+  function findGameByQuery(q) {
+    // A bare number means "game number N": library names are zero-padded
+    // ("01 Autorennen"), so compare numerically - #1, #01 and #001 all find
+    // game 1 instead of prefix-matching "14 Revolverhelden".
+    if (/^\d+$/.test(q)) {
+      var want = parseInt(q, 10);
+      for (var j = 0; j < library.length; j++) {
+        var m = /^\s*(\d+)/.exec(library[j].name);
+        if (m && parseInt(m[1], 10) === want) return library[j];
+      }
+    }
+    var needle = q.toLowerCase();
+    var prefix = null, contains = null;
+    for (var i = 0; i < library.length; i++) {
+      var n = library[i].name.toLowerCase();
+      if (n === needle) return library[i];
+      if (!prefix && n.indexOf(needle) === 0) prefix = library[i];
+      if (!contains && n.indexOf(needle) !== -1) contains = library[i];
+    }
+    return prefix || contains;
+  }
+
+  var urlAutoloadDone = false;
+  function tryUrlAutoload() {
+    if (urlAutoloadDone || !library.length) return;
+    var q = urlGameQuery();
+    if (!q) return;
+    urlAutoloadDone = true; // one shot, so it can't fight a later manual pick
+    var g = findGameByQuery(q);
+    if (g) selectGame(g);
+    else setStatus('No game in the library matches "' + q + '".');
+  }
+  // Editing the fragment (or following another #link) switches games live.
+  window.addEventListener('hashchange', function () {
+    urlAutoloadDone = false;
+    tryUrlAutoload();
+  });
 
   // ---------- input & settings ----------
   var DIRS = ['up', 'down', 'left', 'right', 'fire'];
@@ -912,7 +989,7 @@
   // so a slightly padded file or a multi-region dump still works on any server.
   function tryLoadBios(bytes) {
     if (!bytes || bytes.length < 1024) return false;
-    try { loadBiosBytes(bytes, false); return true; }
+    try { loadBiosBytes(bytes, false); startIfReady(); return true; }
     catch (e) { console.warn('[G7sim] failed to load BIOS bytes: ' + e); return false; }
   }
 
@@ -949,7 +1026,7 @@
 
   // BIOS: persisted copy wins; otherwise try rom/rom.bin, then fall back to rom/rom.zip.
   window.G7Store.get('bios').then(function (buf) {
-    if (buf) { try { loadBiosBytes(new Uint8Array(buf), false); } catch (e) {} return; }
+    if (buf) { try { loadBiosBytes(new Uint8Array(buf), false); startIfReady(); } catch (e) {} return; }
     fetchDefault('rom/rom.bin').then(function (bytes) {
       if (bytes && bytes.length >= 1024) {
         if (bytes.length !== 1024) console.info('[G7sim] rom/rom.bin is ' + bytes.length + ' bytes; using the first 1 KB as the BIOS.');
