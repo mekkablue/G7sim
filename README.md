@@ -43,6 +43,27 @@ so a deployment can ship with them preinstalled. Dragged-in files are saved and 
 precedence over these defaults. See [`rom/README.md`](rom/README.md). (Auto-load needs
 http(s); on `file://` use drag & drop.)
 
+### Linking straight to a game
+
+Add the game to the URL and it starts automatically once the library has loaded:
+
+| URL | Starts |
+|-----|--------|
+| `…/videopac/#22` or `…/videopac/?22` | game number 22 |
+| `#weltraum` | the first title containing "weltraum" (case-insensitive) |
+| `?game=Pick+Axe` | the first title containing "Pick Axe" (`game=`, `rom=` and `load=` all work) |
+
+A bare number means the **game number** — zero-padding doesn't matter, so `#1`, `#01`
+and `#001` all find `01 Autorennen…` rather than something that merely starts with a 1.
+Text matches prefer a title that *starts with* your text over one that merely contains
+it, and if several titles match, the first in the (alphabetical) list wins. If nothing
+matches, the status line says so and nothing starts.
+
+Prefer the `#` form: the fragment never reaches the server, so it works on any static
+host. It's a one-shot on page load; editing the fragment afterwards (`#23`) switches
+games live, and picking a game by hand is never overridden. Percent-encoding is fine
+for accents (`#Sch%C3%BCtzen`).
+
 ## Controls
 
 | Input | Mapping |
